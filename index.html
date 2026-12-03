@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이게 몇 개? — 직관 비교기</title>
+<meta name="description" content="비행기 1대는 자전거 몇 대? 강남 아파트는 신차 몇 대? 영화 관객수는 몇 UBD? 숫자를 익숙한 물건으로 바꿔 보는 심심풀이 비교기">
+<meta name="theme-color" content="#FFD84D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="몇 개?">
+<script>
+  // 화면을 그리기 전에 테마를 먼저 적용 (깜빡임 방지)
+  try { var t = localStorage.getItem('hm.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>
+  :root{
+    --bg:#FFF8E7; --card:#FFFFFF; --ink:#1F1B16; --sub:#6B6257; --line:#EADFC8;
+    --pop:#FFD84D; --pop-ink:#1F1B16; --accent:#FF6B3D; --accent2:#3D7BFF; --chip:#FFF1C2;
+    --shadow:0 2px 0 #1F1B16; --radius:18px;
+  }
+  [data-theme="dark"]{
+    --bg:#16140F; --card:#221F18; --ink:#F6EFE0; --sub:#B3A892; --line:#3A3428;
+    --pop:#FFD84D; --pop-ink:#1F1B16; --accent:#FF8A5F; --accent2:#7FA6FF; --chip:#3A3221;
+    --shadow:0 2px 0 #000;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.45;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:0 16px}
+  header{padding:calc(14px + env(safe-area-inset-top)) 0 6px; display:flex; align-items:center; gap:10px}
+  .logo{
+    background:var(--pop); color:var(--pop-ink); font-weight:900; border:2px solid var(--ink);
+    border-radius:12px; padding:4px 10px; font-size:20px; box-shadow:var(--shadow); transform:rotate(-2deg)
+  }
+  header .tag{color:var(--sub); font-size:13px; flex:1}
+  .icon-btn{
+    border:2px solid var(--ink); background:var(--card); color:var(--ink); border-radius:12px;
+    width:40px; height:40px; font-size:18px; box-shadow:var(--shadow); cursor:pointer
+  }
+  .icon-btn:active{transform:translateY(2px); box-shadow:none}
+
+  /* 탭 */
+  .tabs{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:12px 0}
+  .tab{
+    border:2px solid var(--ink); background:var(--card); color:var(--ink); border-radius:14px;
+    padding:8px 2px; font-size:13px; font-weight:700; cursor:pointer; box-shadow:var(--shadow)
+  }
+  .tab .e{display:block; font-size:20px}
+  .tab[aria-selected="true"]{background:var(--pop); color:var(--pop-ink)}
+
+  .card{
+    background:var(--card); border:2px solid var(--ink); border-radius:var(--radius);
+    box-shadow:0 4px 0 var(--ink); padding:16px; margin-bottom:16px
+  }
+  .pick{display:flex; align-items:center; gap:10px}
+  .pick .emo{font-size:38px; width:52px; text-align:center; flex:none}
+  .pick .body{flex:1; min-width:0}
+  .pick label{font-size:12px; color:var(--sub); font-weight:700; display:block}
+  select, input[type=number], input[type=text]{
+    width:100%; font:inherit; font-size:17px; font-weight:800; color:var(--ink);
+    background:transparent; border:none; border-bottom:2px dashed var(--line); padding:4px 0; border-radius:0;
+    -webkit-appearance:none; appearance:none
+  }
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);
+    background-position:calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size:5px 5px; background-repeat:no-repeat; padding-right:22px}
+  select:focus,input:focus{outline:none; border-bottom-color:var(--accent)}
+  .meta{font-size:12px; color:var(--sub); margin-top:2px}
+  .custom{display:none; gap:8px; margin-top:6px}
+  .custom.on{display:flex}
+  .custom input{font-size:15px}
+  .mid{display:flex; justify-content:center; gap:8px; margin:6px 0}
+  .mid button{
+    border:2px solid var(--ink); background:var(--chip); color:var(--ink); border-radius:999px; padding:6px 14px;
+    font-weight:800; font-size:13px; cursor:pointer; box-shadow:var(--shadow)
+  }
+  .mid button:active{transform:translateY(2px); box-shadow:none}
+
+  /* 결과 */
+  .result{text-align:center; padding:20px 14px 16px; background:var(--pop); color:var(--pop-ink)}
+  .result .lead{font-size:15px; font-weight:700}
+  .result .big{font-size:clamp(44px, 14vw, 72px); font-weight:900; letter-spacing:-2px; line-height:1.05; margin:6px 0 2px; font-variant-numeric:tabular-nums}
+  .result .big small{font-size:.38em; letter-spacing:0; margin-left:4px}
+  .result .approx{font-size:14px; font-weight:700; opacity:.8}
+  .result .extra{margin-top:8px; font-size:14px; font-weight:800; background:rgba(255,255,255,.55); border-radius:10px; padding:6px 10px; display:inline-block}
+  .grid{display:flex; flex-wrap:wrap; justify-content:center; gap:2px; margin:14px 0 4px; font-size:22px; line-height:1}
+  .grid span{width:26px; text-align:center; display:inline-block; overflow:hidden; white-space:nowrap}
+  .grid span.part{opacity:.9}
+  .legend{font-size:12px; font-weight:700; opacity:.75}
+  .flip{font-size:13px; margin-top:10px; font-weight:700}
+  .flip b{color:var(--accent)}
+  .share{margin-top:12px; border:2px solid var(--pop-ink); background:#fff; color:#1F1B16; border-radius:12px; padding:8px 16px; font-weight:800; cursor:pointer}
+
+  h2{font-size:17px; margin:22px 4px 10px}
+  h2 small{font-weight:600; color:var(--sub); font-size:12px; margin-left:6px}
+  .presets{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .preset{
+    text-align:left; border:2px solid var(--ink); background:var(--card); color:var(--ink); border-radius:14px;
+    padding:10px 12px; cursor:pointer; box-shadow:var(--shadow); font:inherit
+  }
+  .preset:active{transform:translateY(2px); box-shadow:none}
+  .preset .q{font-size:13px; font-weight:800}
+  .preset .a{font-size:20px; font-weight:900; color:var(--accent); margin-top:2px}
+
+  /* UBD 순위 */
+  .rank{list-style:none; margin:0; padding:0}
+  .rank li{display:grid; grid-template-columns:1fr auto; gap:2px 8px; padding:10px 2px; border-bottom:1px dashed var(--line); cursor:pointer}
+  .rank li:last-child{border-bottom:none}
+  .rank .t{font-weight:800; font-size:15px}
+  .rank .t .yr{font-weight:600; color:var(--sub); font-size:12px; margin-left:4px}
+  .rank .t .new{background:var(--accent); color:#fff; font-size:10px; border-radius:6px; padding:1px 5px; margin-left:4px; vertical-align:2px}
+  .rank .u{font-weight:900; font-size:17px; text-align:right; font-variant-numeric:tabular-nums}
+  .rank .bar{grid-column:1 / -1; height:10px; background:var(--chip); border-radius:6px; overflow:hidden; border:1px solid var(--line)}
+  .rank .bar i{display:block; height:100%; background:var(--accent)}
+  .rank .n{grid-column:1 / -1; font-size:12px; color:var(--sub)}
+  .ubd-def{font-size:14px; background:var(--chip); border-radius:12px; padding:10px 12px; margin-bottom:12px}
+
+  footer{font-size:12px; color:var(--sub); margin-top:26px}
+  footer details{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+  footer summary{font-weight:800; cursor:pointer; color:var(--ink)}
+  footer ul{padding-left:18px; margin:8px 0 0}
+  footer li{margin:4px 0}
+  .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(120px);
+    background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:12px; font-weight:700; font-size:14px; transition:transform .25s}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">이게 몇 개?</div>
+    <div class="tag">숫자를 물건으로 바꿔 보기</div>
+    <button class="icon-btn" data-act="theme" aria-label="밝기 모드 바꾸기">🌓</button>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+
+  <section class="card" id="compare">
+    <div class="pick">
+      <div class="emo" id="emoA">✈️</div>
+      <div class="body">
+        <label for="selA" id="labA">이것 1개는</label>
+        <select id="selA"></select>
+        <div class="custom" id="customA">
+          <input type="text" id="cName" placeholder="이름 (예: 내 월급)" maxlength="20">
+          <input type="number" id="cVal" placeholder="숫자" inputmode="decimal" min="0">
+        </div>
+        <div class="meta" id="metaA"></div>
+      </div>
+    </div>
+    <div class="mid">
+      <button data-act="swap">⇅ 뒤집기</button>
+      <button data-act="random">🎲 아무거나</button>
+    </div>
+    <div class="pick">
+      <div class="emo" id="emoB">🚲</div>
+      <div class="body">
+        <label for="selB">이걸로 세면</label>
+        <select id="selB"></select>
+        <div class="meta" id="metaB"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card result" id="result" aria-live="polite"></section>
+
+  <div id="extraSec"></div>
+
+  <h2>이런 건 어때? <small>눌러서 바로 비교</small></h2>
+  <div class="presets" id="presets"></div>
+
+  <footer>
+    <details>
+      <summary>📎 수치 출처와 기준일</summary>
+      <ul id="sources"></ul>
+      <p>무게·길이는 대표적인 대략값이고, 가격·관객수는 표시한 기준일의 값이에요. 재미로만 봐 주세요!</p>
+    </details>
+    <p>이게 몇 개? · 데이터 갱신 <span id="dataDate"></span></p>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   데이터: 단위는 무게 kg / 가격 원 / 관객 명 / 길이 m
+   src 번호는 SOURCES 배열 순서. 새 항목은 아무 데나 추가해도 됨(id로 찾음)
+   ========================================================= */
+const DATA_DATE = '2026-12-01';
+
+const SOURCES = [
+  {id:'ubd',   t:'엄복동 관객수 172,223명 (UBD 단위 유래)', u:'https://thewiki.kr/w/UBD'},
+  {id:'kobis', t:'2026 연간 박스오피스 누적 관객 (11월 말 기준)', u:'https://cinemaboard.co.kr/boxoffice/yearly/2026'},
+  {id:'now',   t:'현재 상영작 누적 관객 (2026-11-29)', u:'https://www.moviechart.co.kr/rank/boxoffice'},
+  {id:'old',   t:'역대 흥행작 관객수 (명량·극한직업·아바타·겨울왕국·리얼·클레멘타인)', u:'https://www.wikitree.co.kr/articles/423452'},
+  {id:'gn',    t:'강남구 아파트 실거래 평균 29억 8,731만원 (2026년 6월 계약, 서울부동산정보광장)', u:'https://momapt.com/area-analysis/seoul-apartment-average-price-2026-top5-ranking/'},
+  {id:'kb',    t:'서울 아파트 평균 매매가 16억 2,469만원 (KB, 2026년 9월)', u:'https://news.bizwatch.co.kr/article/real_estate/2026/10/02/0040'},
+  {id:'car',   t:'신차 평균 구입가격 5,050만원 (KAMA 내수시장 분석)', u:'https://m.bobaedream.co.kr/board/bbs_view/nnews/228120/2/76'},
+  {id:'ip18',  t:'아이폰18 프로 국내 출고가 199만원', u:'https://www.ddaily.co.kr/page/view/2026091003374504524'},
+  {id:'ip17',  t:'아이폰17 프로 무게 204g', u:'https://www.ajd.co.kr/contents/basic-tip/detail/아이폰17_가격_스펙_총정리_색상·에어·프로·프로맥스_혜택_비교-47971'},
+  {id:'gold',  t:'순금 한 돈 살 때 687,000원 (골드허브, 2026-12-01)', u:'https://www.kgosu.com/2026/12/18k.html'},
+  {id:'wage',  t:'2027년 최저임금 시급 10,700원 · 월 2,236,300원', u:'https://kbthink.com/investment/issues/2027-minimum-wage-decision.html'},
+  {id:'sbux',  t:'스타벅스 아메리카노 톨 4,700원', u:'https://www.khan.co.kr/article/202501201549001'},
+  {id:'mega',  t:'메가커피 아메리카노 1,700원 (2026년 8월 인상)', u:'https://www.insight.co.kr/news/497295'},
+  {id:'dujj',  t:'두쫀쿠 1개 5천~1만원대 (중간값 7,000원으로 계산)', u:'https://www.khan.co.kr/article/202601121003001'},
+  {id:'gukbap',t:'국밥 한 그릇 "만원짜리 한 장" (1만원으로 계산)', u:'https://www.insight.co.kr/news/378531'},
+  {id:'chick', t:'치킨 빅3 대표 메뉴 2만3000원 안팎 (2026년 10월)', u:'https://ceoscoredaily.com/page/view/2026100815562392484'},
+  {id:'bigmac',t:'맥도날드 빅맥 세트 7,600원 (2026년 2월 인상)', u:'https://www.twig24.com/news/2026/02/20/20260220031004'},
+  {id:'kimbap',t:'서울 김밥 3,923원 · 비빔밥 12,000원 · 전국 김치찌개 백반 9,092원 (참가격, 2026년 9월)', u:'https://www.fnnews.com/news/202610191207019169'},
+  {id:'ip17p', t:'아이폰 17 국내 가격 129만원부터 (Apple 공식)', u:'https://www.apple.com/kr/shop/buy-iphone/iphone-17-pro/17.4cm-%EB%94%94%EC%8A%A4%ED%94%8C%EB%A0%88%EC%9D%B4-512gb-%EC%8B%A4%EB%B2%84'},
+  {id:'tesla', t:'테슬라 모델 Y 프리미엄 RWD 4,999만원 (2026년 7월)', u:'https://economist.co.kr/article/view/ecn202607280016'},
+  {id:'eat',   t:'서울 냉면 12,615원 · 자장면 7,731원 (참가격, 2026년 4월)', u:'https://www.wikitree.co.kr/articles/1138428'},
+  {id:'real',  t:'1리얼 = 50만 (UBD 이전에 쓰이던 관객수 밈 단위)', u:'https://www.wikitree.co.kr/articles/421769'},
+  {id:'yeo',   t:'여의도 면적 2.9㎢ (윤중로 제방 안쪽, 국토부 통일 기준) ≈ 축구장 약 406개', u:'https://itwiki.kr/w/%EC%97%AC%EC%9D%98%EB%8F%84'},
+  {id:'land',  t:'대한민국 국토 면적 100,413㎢ (2021 지적통계연보)', u:'https://www.munhwa.com/article/11234459'},
+  {id:'inter', t:'인터스텔라 누적 10,387,691명 (재개봉 포함, 2026년 9월 기사)', u:'https://enews.imbc.com/News/RetrieveNewsInfo/517935'},
+  {id:'dune',  t:'듄: 파트2 약 201만 명', u:'https://tvreport.co.kr/entertainment/article/1086876/'},
+  {id:'asura', t:'아수라 최종 약 259만 명', u:'https://www.xportsnews.com/article/2178122'},
+  {id:'flop',  t:'외계+인 1부 153만 · 비상선언 205만', u:'https://news.tf.co.kr/read/ogmeta/2064056.htm'},
+  {id:'bfs',   t:'Banana for scale — 2013년 Reddit에서 시작된 크기 비교 밈', u:'https://allunits.net/en-US/blog/meme-measurement-units-danny-devito-banana-scale'},
+  {id:'abm',   t:'"Anything but metric" — 싱크홀을 세탁기로 잰 뉴스에서 시작', u:'https://meme.com/memes/americans-will-use-anything-except-the-metric-system'},
+];
+
+const CATS = {
+  weight:{ name:'무게', emoji:'⚖️', unit:'kg', verb:'무게로', items:[
+    {id:'eiffelW',n:'에펠탑 (철 구조물)', e:'🗼', v:7300000, c:'개', note:'약 7,300톤'},
+    {id:'a380',   n:'에어버스 A380 (빈 기체)', e:'✈️', v:277000, c:'대', note:'약 277톤'},
+    {id:'b737',   n:'보잉 737 (빈 기체)', e:'🛩️', v:41400, c:'대', note:'약 41톤'},
+    {id:'whale',  n:'대왕고래', e:'🐋', v:150000, c:'마리', note:'약 150톤'},
+    {id:'bus',    n:'시내버스', e:'🚌', v:11000, c:'대', note:'약 11톤'},
+    {id:'trex',   n:'티라노사우루스', e:'🦖', v:8000, c:'마리', note:'약 8톤 (추정)'},
+    {id:'elephant',n:'아프리카코끼리', e:'🐘', v:6000, c:'마리', note:'약 6톤'},
+    {id:'car',    n:'중형 승용차', e:'🚗', v:1500, c:'대', note:'약 1.5톤'},
+    {id:'polar',  n:'북극곰', e:'🐻‍❄️', v:450, c:'마리', note:'수컷 약 450kg'},
+    {id:'panda',  n:'판다', e:'🐼', v:100, c:'마리', note:'약 100kg'},
+    {id:'washer', n:'세탁기 (미국 뉴스 단위)', e:'🧺', v:70, c:'대', note:'약 70kg · Anything but metric!', src:'abm'},
+    {id:'person', n:'어른 1명', e:'🧍', v:70, c:'명', note:'약 70kg'},
+    {id:'rice',   n:'쌀 한 포대', e:'🌾', v:20, c:'포대', note:'20kg'},
+    {id:'bike',   n:'자전거', e:'🚲', v:15, c:'대', note:'생활 자전거 약 15kg'},
+    {id:'melon',  n:'수박', e:'🍉', v:8, c:'통', note:'큰 것 약 8kg'},
+    {id:'bowling',n:'볼링공', e:'🎳', v:6.4, c:'개', note:'14파운드 약 6.4kg'},
+    {id:'cat',    n:'고양이', e:'🐈', v:4, c:'마리', note:'약 4kg'},
+    {id:'shoe',   n:'운동화 한 켤레', e:'👟', v:0.6, c:'켤레', note:'약 600g'},
+    {id:'iphone', n:'아이폰 17 Pro', e:'📱', v:0.204, c:'대', note:'204g', src:'ip17'},
+    {id:'ramen',  n:'라면 1봉지', e:'🍜', v:0.12, c:'봉지', note:'약 120g'},
+    {id:'banana', n:'바나나 1개', e:'🍌', v:0.12, c:'개', note:'약 120g'},
+  ]},
+  price:{ name:'가격', emoji:'💰', unit:'원', verb:'값으로', items:[
+    {id:'gangnam',n:'강남구 아파트 1채 (평균)', e:'🏙️', v:2987310000, c:'채', note:'29억 8,731만원 · 2026.6 실거래 평균', src:'gn'},
+    {id:'seoul',  n:'서울 아파트 1채 (평균)', e:'🏢', v:1624690000, c:'채', note:'16억 2,469만원 · KB 2026.9', src:'kb'},
+    {id:'car',    n:'신차 (평균 구입가)', e:'🚗', v:50500000, c:'대', note:'5,050만원', src:'car'},
+    {id:'modely', n:'테슬라 모델 Y (기본형)', e:'🚙', v:49990000, c:'대', note:'4,999만원', src:'tesla'},
+    {id:'wageM',  n:'최저임금 한 달 월급 (2027)', e:'💼', v:2236300, c:'달 치', note:'223만 6,300원 · 주 40시간', src:'wage', months:true},
+    {id:'ip18',   n:'아이폰 18 Pro', e:'📱', v:1990000, c:'대', note:'199만원 · 국내 출고가', src:'ip18'},
+    {id:'ip17',   n:'아이폰 17', e:'📲', v:1290000, c:'대', note:'129만원부터', src:'ip17p'},
+    {id:'gold',   n:'금 한 돈 (살 때)', e:'🪙', v:687000, c:'돈', note:'68만 7,000원 · 2026.12.1', src:'gold'},
+    {id:'chicken',n:'치킨 한 마리', e:'🍗', v:23000, c:'마리', note:'약 2만 3,000원 · 빅3 대표 메뉴', src:'chick', daily:true},
+    {id:'naeng',  n:'냉면 (서울 평균)', e:'🍜', v:12615, c:'그릇', note:'12,615원 · 2026.4', src:'eat', daily:true},
+    {id:'bibim',  n:'비빔밥 (서울 평균)', e:'🥗', v:12000, c:'그릇', note:'12,000원 · 2026.9', src:'kimbap', daily:true},
+    {id:'wageH',  n:'최저시급 1시간 (2027)', e:'⏱️', v:10700, c:'시간', note:'10,700원', src:'wage', hours:true},
+    {id:'kimchi', n:'김치찌개 백반 (전국 평균)', e:'🥘', v:9092, c:'그릇', note:'9,092원 · 2026.9', src:'kimbap', daily:true},
+    {id:'gukbap', n:'국밥 한 그릇', e:'🍲', v:10000, c:'그릇', note:'약 1만원', src:'gukbap', daily:true},
+    {id:'jjajang',n:'짜장면 (서울 평균)', e:'🥢', v:7731, c:'그릇', note:'7,731원 · 2026.4', src:'eat', daily:true},
+    {id:'bigmac', n:'빅맥 세트', e:'🍔', v:7600, c:'세트', note:'7,600원', src:'bigmac', daily:true},
+    {id:'dujj',   n:'두쫀쿠 1개', e:'🍪', v:7000, c:'개', note:'약 7,000원 (5천~1만원대)', src:'dujj', daily:true},
+    {id:'sbux',   n:'스타벅스 아메리카노 (톨)', e:'☕', v:4700, c:'잔', note:'4,700원', src:'sbux', daily:true},
+    {id:'kimbap', n:'김밥 한 줄 (서울 평균)', e:'🍙', v:3923, c:'줄', note:'3,923원 · 2026.9', src:'kimbap', daily:true},
+    {id:'mega',   n:'메가커피 아메리카노', e:'🥤', v:1700, c:'잔', note:'1,700원', src:'mega', daily:true},
+  ]},
+  people:{ name:'UBD', emoji:'🎬', unit:'명', verb:'관객', items:[
+    {id:'ubd',    n:'자전차왕 엄복동 (1 UBD)', e:'🚲', v:172223, c:'UBD', unit:'UBD', note:'2019 · 172,223명', src:'ubd', year:2019},
+    {id:'real',   n:'리얼 (1리얼)', e:'💥', v:470165, c:'리얼', unit:'리얼', note:'2017 · 470,165명 (밈에선 약 50만)', src:'real', year:2017},
+    {id:'korea',  n:'대한민국 인구', e:'🇰🇷', v:51200000, c:'번', note:'약 5,120만 명', year:0},
+    {id:'myeong', n:'명량', e:'⚓', v:17615437, c:'편', note:'2014 · 역대 1위', src:'old', year:2014},
+    {id:'king',   n:'왕과 사는 남자', e:'👑', v:16934530, c:'편', note:'2026 · 올해 1위', src:'kobis', year:2026},
+    {id:'extreme',n:'극한직업', e:'🍗', v:16261721, c:'편', note:'2019', src:'old', year:2019},
+    {id:'avatar', n:'아바타', e:'🌿', v:13624328, c:'편', note:'2009', src:'old', year:2009},
+    {id:'odyssey',n:'오디세이', e:'🌊', v:12361578, c:'편', note:'2026 · 올해 2위', src:'kobis', year:2026},
+    {id:'frozen', n:'겨울왕국', e:'❄️', v:10296101, c:'편', note:'2014', src:'old', year:2014},
+    {id:'spider', n:'스파이더맨: 브랜드 뉴 데이', e:'🕷️', v:9056996, c:'편', note:'2026 · 올해 3위', src:'kobis', year:2026},
+    {id:'colony', n:'군체', e:'🧟', v:5954311, c:'편', note:'2026', src:'kobis', year:2026},
+    {id:'hope',   n:'호프', e:'🛸', v:4600472, c:'편', note:'2026', src:'kobis', year:2026},
+    {id:'chii',   n:'극장판 치이카와: 인어 섬의 비밀', e:'🧜', v:3169493, c:'편', note:'2026 · 상영 중 (11.29 기준)', src:'now', year:2026},
+    {id:'inter',  n:'인터스텔라', e:'🪐', v:10387691, c:'편', note:'2014 · 재개봉 포함', src:'inter', year:2014},
+    {id:'asura',  n:'아수라', e:'🌀', v:2590000, c:'편', note:'2016 · 약 259만', src:'asura', year:2016},
+    {id:'dune2',  n:'듄: 파트2', e:'🐛', v:2010000, c:'편', note:'2024 · 약 201만', src:'dune', year:2024},
+    {id:'alien',  n:'외계+인 1부', e:'👽', v:1530000, c:'편', note:'2022 · 약 153만', src:'flop', year:2022},
+    {id:'emerg',  n:'비상선언', e:'🛫', v:2050000, c:'편', note:'2022 · 약 205만', src:'flop', year:2022},
+    {id:'clem',   n:'클레멘타인', e:'🥋', v:67000, c:'편', note:'2004 · 약 6만 7천 명', src:'old', year:2004},
+  ]},
+  length:{ name:'길이', emoji:'📏', unit:'m', verb:'길이로', items:[
+    {id:'moonD',  n:'지구에서 달까지', e:'🌙', v:384400000, c:'번', note:'평균 약 38만 4,400km'},
+    {id:'earth',  n:'지구 둘레', e:'🌍', v:40075000, c:'바퀴', note:'적도 약 4만 75km'},
+    {id:'marathon',n:'마라톤 풀코스', e:'🏃', v:42195, c:'번', note:'42.195km'},
+    {id:'everest',n:'에베레스트 높이', e:'🏔️', v:8849, c:'개', note:'8,849m'},
+    {id:'halla',  n:'한라산 높이', e:'⛰️', v:1947, c:'개', note:'1,947m'},
+    {id:'burj',   n:'부르즈 할리파 높이', e:'🏙️', v:828, c:'개', note:'828m · 세계 최고층'},
+    {id:'lotte',  n:'롯데월드타워 높이', e:'🗼', v:555, c:'개', note:'555m'},
+    {id:'eiffel', n:'에펠탑 높이', e:'🗼', v:330, c:'개', note:'약 330m'},
+    {id:'nseoul', n:'N서울타워 (탑 높이)', e:'📡', v:236.7, c:'개', note:'236.7m'},
+    {id:'b63',    n:'63빌딩 높이', e:'🏢', v:249, c:'개', note:'약 249m'},
+    {id:'field',  n:'축구장 길이', e:'⚽', v:105, c:'개', note:'105m'},
+    {id:'a380l',  n:'에어버스 A380 길이', e:'✈️', v:72.7, c:'대', note:'72.7m'},
+    {id:'whaleL', n:'대왕고래 몸길이', e:'🐋', v:25, c:'마리', note:'약 25m'},
+    {id:'subway', n:'지하철 1칸', e:'🚇', v:20, c:'칸', note:'약 20m'},
+    {id:'busL',   n:'시내버스 길이', e:'🚌', v:11, c:'대', note:'약 11m'},
+    {id:'giraffe',n:'기린 키', e:'🦒', v:5.5, c:'마리', note:'약 5.5m'},
+    {id:'bikeL',  n:'자전거 길이', e:'🚲', v:1.75, c:'대', note:'약 1.75m'},
+    {id:'personL',n:'어른 키', e:'🧍', v:1.7, c:'명', note:'약 1.7m'},
+    {id:'banana', n:'바나나 (Banana for scale)', e:'🍌', v:0.18, c:'개', note:'약 18cm · 크기 비교 밈의 원조', src:'bfs', bfs:true},
+    {id:'baguette',n:'바게트', e:'🥖', v:0.65, c:'개', note:'약 65cm'},
+    {id:'phoneL', n:'스마트폰 세로', e:'📱', v:0.15, c:'대', note:'약 15cm'},
+  ]},
+  area:{ name:'면적', emoji:'🗺️', unit:'㎡', verb:'넓이로', items:[
+    {id:'texas',  n:'텍사스 (미국 뉴스 단위)', e:'🤠', v:695662e6, c:'개', note:'약 69만 5,662㎢'},
+    {id:'land',   n:'대한민국 국토', e:'🇰🇷', v:100413e6, c:'개', note:'약 10만㎢', src:'land'},
+    {id:'wales',  n:'웨일스 (영국 뉴스 단위)', e:'🏴', v:20779e6, c:'개', note:'약 2만 779㎢'},
+    {id:'gyeonggi',n:'경기도', e:'🗺️', v:10195e6, c:'개', note:'약 1만 195㎢'},
+    {id:'jeju',   n:'제주도', e:'🍊', v:1850e6, c:'개', note:'약 1,850㎢'},
+    {id:'seoul',  n:'서울시', e:'🏙️', v:605e6, c:'개', note:'약 605㎢'},
+    {id:'yeouido',n:'여의도 (윤중로 안쪽)', e:'🏝️', v:2.9e6, c:'개', note:'2.9㎢ · 뉴스 단골 단위', src:'yeo'},
+    {id:'central',n:'뉴욕 센트럴파크', e:'🌳', v:3.41e6, c:'개', note:'약 3.41㎢'},
+    {id:'gbg',    n:'경복궁', e:'🏯', v:432703, c:'개', note:'약 43만㎡'},
+    {id:'dokdo',  n:'독도', e:'🪨', v:187554, c:'개', note:'약 18만 7,554㎡'},
+    {id:'field',  n:'축구장', e:'⚽', v:7140, c:'개', note:'105m × 68m = 7,140㎡'},
+    {id:'court',  n:'농구장', e:'🏀', v:420, c:'개', note:'28m × 15m = 420㎡'},
+    {id:'tennis', n:'테니스장', e:'🎾', v:261, c:'개', note:'약 261㎡'},
+    {id:'apt84',  n:'국민평형 아파트 (전용 84㎡)', e:'🏠', v:84, c:'채', note:'84㎡ · 약 25평'},
+    {id:'badmin', n:'배드민턴 코트', e:'🏸', v:81.74, c:'개', note:'13.4m × 6.1m'},
+    {id:'oneroom',n:'원룸', e:'🛏️', v:20, c:'칸', note:'약 20㎡ · 6평'},
+    {id:'parking',n:'주차 한 칸', e:'🅿️', v:12.5, c:'칸', note:'2.5m × 5m'},
+    {id:'pingpong',n:'탁구대', e:'🏓', v:4.18, c:'개', note:'2.74m × 1.525m'},
+    {id:'pyeong', n:'1평', e:'🟨', v:3.3058, c:'평', note:'3.3058㎡'},
+    {id:'a4',     n:'A4 용지', e:'📄', v:0.06237, c:'장', note:'210 × 297mm'},
+    {id:'card',   n:'신용카드', e:'💳', v:0.00462, c:'장', note:'85.6 × 54mm'},
+  ]},
+};
+
+// 탭 순서 (UBD는 맨 오른쪽)
+const TAB_ORDER = ['weight', 'price', 'length', 'area', 'people'];
+
+['weight', 'price', 'length', 'area'].forEach(k => CATS[k].items.sort((a, b) => b.v - a.v));
+
+const DEFAULTS = {
+  weight:['a380','washer'], price:['gangnam','gukbap'], people:['king','ubd'], length:['lotte','banana'], area:['yeouido','field']
+};
+
+const PRESETS = [
+  {cat:'weight', a:'a380',   b:'bike'},
+  {cat:'price',  a:'gangnam',b:'car'},
+  {cat:'people', a:'king',   b:'ubd'},
+  {cat:'price',  a:'gangnam',b:'wageM'},
+  {cat:'people', a:'inter',  b:'ubd'},
+  {cat:'price',  a:'ip18',   b:'gukbap'},
+  {cat:'area',   a:'yeouido',b:'field'},
+  {cat:'length', a:'lotte',  b:'banana'},
+  {cat:'price',  a:'gangnam',b:'chicken'},
+  {cat:'area',   a:'seoul',  b:'yeouido'},
+  {cat:'weight', a:'whale',  b:'washer'},
+  {cat:'area',   a:'apt84',  b:'a4'},
+];
+
+/* ========================= 상태 ========================= */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const S = LS.get('hm.state', null) || { cat:'weight', a:'a380', b:'washer', custom:{} };
+if (!CATS[S.cat]) S.cat = 'weight';
+S.custom = S.custom || {};
+S.rankUnit = 'ubd';   // 순위표는 UBD 기준만
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const item = (cat, id) => {
+  if (id === '__custom') {
+    const c = S.custom[cat] || {};
+    return { id:'__custom', n: c.name || '직접 입력', e:'✍️', v: +c.val || 0, c:'개', note:'내가 입력한 값' };
+  }
+  return CATS[cat].items.find(x => x.id === id) || CATS[cat].items[0];
+};
+
+/* ========================= 숫자 표시 ========================= */
+// 받침 있으면 '은', 없으면 '는' (괄호 안은 무시, 숫자는 읽는 소리로)
+function eun(word){
+  const w = String(word).replace(/\s*\(.*?\)\s*$/, '').trim();
+  const ch = w[w.length - 1] || '';
+  const code = ch.charCodeAt(0) - 0xAC00;
+  if (code >= 0 && code < 11172) return w === word ? word + (code % 28 ? '은' : '는') : word + (code % 28 ? '은' : '는');
+  if (/[0-9]/.test(ch)) return word + ('013678'.includes(ch) ? '은' : '는');
+  if (/[A-Za-z]/.test(ch)) return word + ('lmnrLMNR'.includes(ch) ? '은' : '는'); // 엘·엠·엔·알만 받침
+  return word + '은(는)';
+}
+function eunOnly(word){ return eun(word).slice(String(word).length); }
+const nf = (x, d=0) => x.toLocaleString('ko-KR', {maximumFractionDigits:d, minimumFractionDigits:0});
+function smartRound(n){
+  if (n >= 1000) return nf(Math.round(n));
+  if (n >= 100)  return nf(n, 0);
+  if (n >= 10)   return nf(n, 1);
+  if (n >= 1)    return nf(n, 2);
+  return nf(n, 3);
+}
+// 한국식 큰 수: 1.8만, 3.2억, 2조
+function korean(n){
+  const a = Math.abs(n);
+  if (a >= 1e12) return trim(n/1e12) + '조';
+  if (a >= 1e8)  return trim(n/1e8) + '억';
+  if (a >= 1e4)  return trim(n/1e4) + '만';
+  return null;
+}
+const trim = x => (x >= 100 ? Math.round(x) : Math.round(x*10)/10).toLocaleString('ko-KR');
+function money(v){
+  if (v >= 1e8){ const eok = Math.floor(v/1e8), man = Math.round((v%1e8)/1e4); return eok + '억' + (man ? ' ' + nf(man) + '만' : '') + '원'; }
+  if (v >= 1e4){ return nf(Math.round(v/1e4)) + '만원'; }
+  return nf(v) + '원';
+}
+function valueText(cat, it){
+  const u = CATS[cat].unit;
+  if (cat === 'price') return money(it.v);
+  if (cat === 'people') return it.v % 10000 === 0 ? '약 ' + korean(it.v) + ' 명' : nf(it.v) + '명';  // 만 단위로 떨어지면 대략값
+  if (cat === 'weight') return it.v >= 1000 ? trim(it.v/1000) + '톤' : (it.v < 1 ? nf(it.v*1000) + 'g' : nf(it.v, 1) + 'kg');
+  if (cat === 'area') return it.v >= 1e6 ? nf(it.v/1e6, it.v < 1e7 ? 1 : 0) + '㎢' : nf(it.v, it.v < 10 ? 2 : 0) + '㎡';
+  if (cat === 'length') return it.v >= 1000 ? nf(it.v/1000, 2) + 'km' : (it.v < 1 ? nf(it.v*100) + 'cm' : nf(it.v, 2) + 'm');
+  return nf(it.v) + u;
+}
+
+/* ========================= 화면 그리기 ========================= */
+function renderTabs(){
+  $('#tabs').innerHTML = TAB_ORDER.map(k => [k, CATS[k]]).map(([k, c]) =>
+    `<button class="tab" role="tab" data-cat="${k}" aria-selected="${k===S.cat}"><span class="e">${c.emoji}</span>${c.name}</button>`
+  ).join('');
+}
+
+function options(cat, sel, withCustom){
+  let h = CATS[cat].items.map(it => `<option value="${it.id}" ${it.id===sel?'selected':''}>${it.e} ${esc(it.n)}</option>`).join('');
+  if (withCustom) h += `<option value="__custom" ${sel==='__custom'?'selected':''}>✍️ 직접 입력하기…</option>`;
+  return h;
+}
+
+function renderPickers(){
+  const cat = S.cat;
+  $('#selA').innerHTML = options(cat, S.a, true);
+  $('#selB').innerHTML = options(cat, S.b, false);
+  const c = S.custom[cat] || {};
+  $('#cName').value = c.name || '';
+  $('#cVal').value = c.val || '';
+  $('#cVal').placeholder = '숫자 (' + CATS[cat].unit + ')';
+  $('#labA').textContent = cat === 'people' ? '이 영화(또는 숫자)는' : '이것 1' + (cat==='price' ? '개 값은' : '개는');
+}
+
+function renderMeta(){
+  const cat = S.cat, A = item(cat, S.a), B = item(cat, S.b);
+  $('#emoA').textContent = A.e; $('#emoB').textContent = B.e;
+  $('#customA').classList.toggle('on', S.a === '__custom');
+  $('#metaA').textContent = S.a === '__custom' ? '' : A.note;
+  $('#metaB').textContent = B.note;
+}
+
+let animId = 0;
+function countUp(el, to, fmt){
+  const id = ++animId, t0 = performance.now(), dur = 600;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !isFinite(to)) { el.textContent = fmt(to); return; }
+  (function step(t){
+    if (id !== animId) return;
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(to * e);
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+// 1·2·5 단위로 아이콘 1개가 몇 개인지 정하기 (최대 약 100개 아이콘)
+function niceStep(x){
+  const p = Math.pow(10, Math.floor(Math.log10(x)));
+  const m = x / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+
+function iconGrid(n, emoji, counter){
+  if (!(n > 0) || !isFinite(n)) return '';
+  let per = 1;
+  if (n > 100) per = niceStep(n / 100);
+  const units = n / per, full = Math.floor(units), frac = units - full;
+  let h = '';
+  for (let i = 0; i < Math.min(full, 120); i++) h += `<span>${emoji}</span>`;
+  if (frac > 0.05 && full < 120) h += `<span class="part" style="width:${Math.max(6, Math.round(26*frac))}px">${emoji}</span>`;
+  const legend = per > 1 ? `${emoji} 하나 = ${korean(per) || nf(per)}${counter}` : (n <= 100 ? '' : '');
+  return `<div class="grid" aria-hidden="true">${h}</div>${legend ? `<div class="legend">${legend}</div>` : ''}`;
+}
+
+function renderResult(){
+  const cat = S.cat, C = CATS[cat], A = item(cat, S.a), B = item(cat, S.b);
+  const el = $('#result');
+  if (!(A.v > 0)) { el.innerHTML = `<div class="lead">위에 숫자를 넣어 주세요 ✍️</div>`; return; }
+  const n = A.v / B.v;
+  const mu = B.unit;            // 'UBD' · '리얼' 같은 밈 단위
+  const isUBD = mu === 'UBD';
+  const unitLabel = mu || B.c;
+
+  // 작은 걸 큰 걸로 세면 0.0001처럼 보기 어려우니 거꾸로 보여 준다
+  if (n < 1) {
+    const m = B.v / A.v;
+    el.innerHTML = `
+      <div class="lead">거꾸로! <b>${esc(B.n)}</b>${eunOnly(B.n)} ${C.verb} 치면</div>
+      <div class="big"><span id="bigNum">0</span><small>${esc(A.c)}</small></div>
+      <div class="approx">${esc(A.e + ' ' + A.n)}${korean(m) ? ' · 약 ' + korean(m) + ' ' + A.c : ''}</div>
+      ${iconGrid(m, A.e, A.c)}
+      <div class="flip">${esc(A.n)} 1${esc(A.c)} = ${esc(B.n)} ${nf(n, 6)}${esc(B.c)}</div>
+      <button class="share" data-act="share">📤 친구한테 보내기</button>`;
+    countUp($('#bigNum'), m, smartRound);
+    return;
+  }
+  let lead;
+  if (cat === 'people') lead = `<b>${esc(A.n)}</b> ${eun(valueText(cat, A))}`;
+  else lead = `<b>${esc(A.n)}</b>${S.a==='__custom' ? ' (' + valueText(cat, A) + ')' : ''}${eunOnly(S.a==='__custom' ? valueText(cat, A) : A.n)} ${C.verb} 치면`;
+
+  const kr = korean(n);
+  let extra = '';
+  if (B.months) { const y = n / 12; extra = `꼬박 모으면 약 <b>${y >= 10 ? nf(Math.round(y)) : nf(y,1)}년</b> (한 푼도 안 쓰고!)`; }
+  if (B.hours)  { const y = n / 2088; extra = `주 40시간 일하면 약 <b>${y >= 10 ? nf(Math.round(y)) : nf(y,1)}년</b>`; }
+  if (B.daily) {
+    const d = n >= 365 ? `약 <b>${n/365 >= 10 ? nf(Math.round(n/365)) : nf(n/365, 1)}년</b>` : `<b>${nf(Math.round(n))}일</b>`;
+    extra = (B.id === 'gukbap' ? '그 돈이면 국밥 든든하게 먹고 말지 🍲<br>' : '') + `하루 한 ${esc(B.c)}씩 ${d} 동안 먹을 수 있어요`;
+  }
+  if (B.bfs) extra = '🍌 Banana for scale!';
+  if (isUBD && A.id !== 'ubd') {
+    extra = n >= 100 ? '만점(명량)도 넘는 100 UBD 이상!' : n >= 58 ? '천만 관객 = 약 58 UBD 이상 🎉' : '';
+  }
+  if (mu === '리얼' && A.id !== 'real') extra = n >= 20 ? `리얼 ${nf(Math.round(n))}편을 모아야 이 정도 💥` : '';
+
+  el.innerHTML = `
+    <div class="lead">${lead}</div>
+    <div class="big"><span id="bigNum">0</span><small>${esc(unitLabel)}</small></div>
+    <div class="approx">${esc(B.e + ' ' + B.n)}${kr ? ' · 약 ' + kr + ' ' + esc(unitLabel) : ''}</div>
+    ${extra ? `<div class="extra">${extra}</div>` : ''}
+    ${iconGrid(n, B.e, mu ? ' ' + mu : B.c)}
+    <button class="share" data-act="share">📤 친구한테 보내기</button>`;
+  countUp($('#bigNum'), n, smartRound);
+}
+
+function renderExtra(){
+  const box = $('#extraSec');
+  if (S.cat !== 'people') { box.innerHTML = ''; return; }
+  const U = item('people', S.rankUnit), ubd = U.v, uName = U.unit;
+  const list = CATS.people.items.filter(x => !x.unit && x.id !== 'korea').sort((a, b) => b.v - a.v);
+  const max = list[0].v;
+  const def = S.rankUnit === 'ubd'
+    ? `2019년 영화 <b>자전차왕 엄복동</b>의 최종 관객수에서 나온 밈 단위예요. 명량이 딱 100 UBD쯤이라 '만점'으로 불려요.`
+    : `엄복동 이전에 쓰던 원조 밈 단위예요. 2017년 영화 <b>리얼</b>에서 나왔고, 보통 <b>1리얼 = 50만</b>으로 불러요. (실제 관객 470,165명으로 계산)`;
+  box.innerHTML = `
+    <h2>${U.e} ${uName} 순위표 <small>1 ${uName} = ${nf(ubd)}명</small></h2>
+    <div class="card">
+      <div class="ubd-def">${def}</div>
+      <ul class="rank">${list.map(x => `
+        <li data-pick="${x.id}">
+          <div class="t">${x.e} ${esc(x.n)}<span class="yr">${x.year || ''}</span></div>
+          <div class="u">${smartRound(x.v / ubd)} ${uName}</div>
+          <div class="bar"><i style="width:${(x.v / max * 100).toFixed(1)}%"></i></div>
+          <div class="n">${valueText('people', x)}</div>
+        </li>`).join('')}
+      </ul>
+    </div>`;
+}
+
+function presetAnswer(p){
+  const A = item(p.cat, p.a), B = item(p.cat, p.b), n = A.v / B.v;
+  const k = n >= 1e4 ? korean(n) : smartRound(n);
+  return `${k} ${B.unit || B.c}`;
+}
+function renderPresets(){
+  $('#presets').innerHTML = PRESETS.map((p, i) => {
+    const A = item(p.cat, p.a), B = item(p.cat, p.b);
+    return `<button class="preset" data-preset="${i}">
+      <div class="q">${A.e} ${esc(shortName(A.n))} = ${B.e} ${esc(shortName(B.n))}?</div>
+      <div class="a">${presetAnswer(p)}</div></button>`;
+  }).join('');
+}
+const shortName = s => s.replace(/\s*\(.*?\)\s*/g, '').replace(' 1채','').replace(' 1개','').replace(' 1명','');
+
+function renderSources(){
+  $('#sources').innerHTML = SOURCES.map(s => `<li><a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('');
+  $('#dataDate').textContent = DATA_DATE;
+}
+
+function renderAll(){
+  renderTabs(); renderPickers(); renderMeta(); renderResult(); renderExtra();
+}
+function save(){ LS.set('hm.state', S); }
+
+/* ========================= 이벤트 ========================= */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, li[data-pick]');
+  if (!t) return;
+  if (t.dataset.cat) {
+    S.cat = t.dataset.cat; [S.a, S.b] = DEFAULTS[S.cat]; save(); renderAll(); return;
+  }
+  if (t.dataset.preset != null) {
+    const p = PRESETS[+t.dataset.preset];
+    S.cat = p.cat; S.a = p.a; S.b = p.b; save(); renderAll();
+    $('#compare').scrollIntoView({behavior:'smooth', block:'start'}); return;
+  }
+  if (t.dataset.pick) {
+    S.a = t.dataset.pick; S.b = S.rankUnit; save(); renderPickers(); renderMeta(); renderResult();
+    $('#result').scrollIntoView({behavior:'smooth', block:'center'}); return;
+  }
+  const act = t.dataset.act;
+  if (act === 'swap') {
+    if (S.a === '__custom') { toast('직접 입력한 값은 위쪽에만 둘 수 있어요'); return; }
+    [S.a, S.b] = [S.b, S.a]; save(); renderPickers(); renderMeta(); renderResult();
+  } else if (act === 'random') {
+    const its = CATS[S.cat].items;
+    let a, b; do { a = its[Math.random()*its.length|0]; b = its[Math.random()*its.length|0]; } while (a === b);
+    if (a.v < b.v) [a, b] = [b, a];
+    S.a = a.id; S.b = b.id; save(); renderPickers(); renderMeta(); renderResult();
+  } else if (act === 'theme') {
+    const cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = cur; try { localStorage.setItem('hm.theme', cur); } catch (err) {}
+  } else if (act === 'share') {
+    share();
+  }
+});
+
+$('#selA').addEventListener('change', e => { S.a = e.target.value; save(); renderMeta(); renderResult(); if (S.a==='__custom') $('#cVal').focus(); });
+$('#selB').addEventListener('change', e => { S.b = e.target.value; save(); renderMeta(); renderResult(); });
+let typeTimer;
+['#cName', '#cVal'].forEach(sel => $(sel).addEventListener('input', () => {
+  S.custom[S.cat] = { name: $('#cName').value.trim(), val: $('#cVal').value };
+  clearTimeout(typeTimer); typeTimer = setTimeout(() => { save(); renderResult(); }, 150);
+}));
+
+function shareText(){
+  const cat = S.cat, A = item(cat, S.a), B = item(cat, S.b), n = A.v / B.v;
+  if (n < 1) return `${B.e} ${B.n} = ${A.e} ${A.n} ${smartRound(1/n)}${A.c}!\n— 이게 몇 개?`;
+  return `${A.e} ${A.n} = ${B.e} ${B.n} ${smartRound(n)}${B.unit ? ' ' + B.unit : B.c}!\n— 이게 몇 개?`;
+}
+async function share(){
+  const text = shareText(), url = location.href.split('#')[0];
+  try {
+    if (navigator.share) { await navigator.share({ title:'이게 몇 개?', text, url }); return; }
+    await navigator.clipboard.writeText(text + '\n' + url); toast('복사했어요! 붙여넣기 해서 보내세요');
+  } catch (e) { if (e && e.name !== 'AbortError') toast('공유를 못 했어요 😢'); }
+}
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+
+/* ========================= 시작 ========================= */
+renderSources(); renderPresets(); renderAll();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
